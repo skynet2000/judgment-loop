@@ -1,0 +1,15 @@
+{
+  "name": "judgment-loop",
+  "description": "复制判断力，而不是复制流程：principles / scorecard / verify-idea 三件套决策 skill 集合。",
+  "owner": {
+    "name": "skynet2000"
+  },
+  "plugins": [
+    {
+      "name": "judgment-loop",
+      "source": "./",
+      "description": "复制判断力，而不是复制流程：principles / scorecard / verify-idea 三件套决策 skill，一次安装全部就位。",
+      "version": "1.0.0"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "judgment-loop",
+  "version": "1.0.0",
+  "description": "复制判断力，而不是复制流程：principles / scorecard / verify-idea 三件套决策 skill，一次安装全部就位。",
+  "author": {
+    "name": "skynet2000",
+    "url": "https://github.com/skynet2000"
+  },
+  "homepage": "https://github.com/skynet2000/judgment-loop",
+  "repository": "https://github.com/skynet2000/judgment-loop",
+  "license": "MIT",
+  "keywords": [
+    "agent-skills",
+    "decision-making",
+    "judgment",
+    "principles",
+    "scorecard",
+    "empirical-research"
+  ]
+}

@@ -2,7 +2,7 @@
 
 > 复制判断力，而不是复制流程。
 
-一套让 Agent 按**你的取舍标准、验收标准、证据标准**自主工作的三件套 skill。
+一套让 Agent 按**你的取舍标准、验收标准、证据标准**自主工作的三件套 skill，整个仓库即一个可一次性安装的 skill 集合。
 
 思路来源：Grok Bot 工程师 Lauren Tan（[@poteto](https://x.com/poteto)，社区称「土豆姐」）在 2026-12-29 分享的三个基础 skill —— `/design-principles`、`/project-goals`、`/empirical-research`，以及她的预判：到 2027 年，Agent 要更高程度自主，可能只需要这三个基础模块。
 
@@ -19,9 +19,11 @@
 
 | Skill | 回答的问题 | 文件 |
 |---|---|---|
-| `/principles` | 遇到选择时，选哪一个？ | `.agents/skills/principles/SKILL.md` |
-| `/scorecard` | 做到什么程度才算合格？ | `.agents/skills/scorecard/SKILL.md` |
-| `/verify-idea` | 这个需求值不值得做？ | `.agents/skills/verify-idea/SKILL.md` |
+| `/principles` | 遇到选择时，选哪一个？ | `skills/principles/SKILL.md` |
+| `/scorecard` | 做到什么程度才算合格？ | `skills/scorecard/SKILL.md` |
+| `/verify-idea` | 这个需求值不值得做？ | `skills/verify-idea/SKILL.md` |
+
+三个 skill 都标记了 `disable-model-invocation: true`：**只在你手动触发时加载**，平时不占 token、不污染上下文。安装时以 `skills/` 为唯一来源，三个目录一次全部装好。
 
 ## 闭环
 
@@ -35,19 +37,83 @@
 
 原则定取舍，目标定验收，实证检验新想法。三者互相修补，形成可自检的循环。
 
-## 安装
+## 一键安装
 
-三份 skill 均标记 `disable-model-invocation: true`：**只在你手动触发时加载**，平时不占 token、不污染上下文。
+任选一种方式，**三个 skill 一次装完**。
 
-**方式一：作为项目 skill（推荐）**
-把 `.agents/skills/` 复制到你的项目根目录，或把本仓库作为子模块引入。
+### 方式一：WorkBuddy / Claude Code / CodeBuddy / 通用目录（克隆后一条命令）
 
-**方式二：全局安装**
-把三份 `SKILL.md` 复制到你的 Agent 全局 skill 目录，例如 `~/.workbuddy/skills/` 或 `~/.claude/skills/`，各自保持 `<name>/SKILL.md` 的目录结构。
+需要本机有 Python 3.8+，不依赖网络安装包：
 
-**方式三：直接贴给 Agent**
-把 `SKILL.md` 内容发给 Claude Code / Codex / Grok Bot 等，并说：
+```bash
+git clone https://github.com/skynet2000/judgment-loop.git
+cd judgment-loop
+python install.py
+```
+
+`install.py` 会自动检测本机已有的 Agent，把三个 skill 复制到对应的用户级 `skills/` 目录；不放心可以先 `--dry-run` 预览。
+
+```bash
+python install.py --list                      # 只看仓库里有哪些 skill、各装到哪
+python install.py --dry-run                   # 预演，不写磁盘
+python install.py -a workbuddy                # 只装到 WorkBuddy
+python install.py -a claude -a workbuddy      # 指定多个 Agent（也可写 -a claude,workbuddy）
+python install.py -a claude --scope project   # 装到当前项目的 .claude/skills
+python install.py --dest D:\my-skills         # 装到任意自定义目录
+python install.py -a workbuddy --uninstall    # 卸载三个 skill
+```
+
+各 Agent 对应的安装目录：
+
+| `-a` | Agent | 用户级（默认 `--scope user`） | 项目级（`--scope project`） |
+|---|---|---|---|
+| `workbuddy` | WorkBuddy | `~/.workbuddy/skills/` | `.workbuddy/skills/` |
+| `claude` | Claude Code | `~/.claude/skills/` | `.claude/skills/` |
+| `codebuddy` | CodeBuddy | `~/.codebuddy/skills/` | `.codebuddy/skills/` |
+| `agents` | 通用（Codex / Cursor / OpenCode 等） | `~/.agents/skills/` | `.agents/skills/` |
+
+每个 skill 装成独立的 `<name>/SKILL.md` 目录，覆盖安装会先移除旧目录，不会留下残留文件。
+
+### 方式二：Claude Code 插件市场（仓库本身也是插件）
+
+```text
+/plugin marketplace add skynet2000/judgment-loop
+/plugin install judgment-loop@judgment-loop
+```
+
+安装后三个技能随插件一起加载，调用时带插件命名空间：`/judgment-loop:principles`、`/judgment-loop:scorecard`、`/judgment-loop:verify-idea`。
+
+仓库内置 `.claude-plugin/plugin.json` 与 `.claude-plugin/marketplace.json`，`source` 指向仓库根目录；`.codebuddy-plugin/plugin.json` 与 `ai.workbuddy/` 则是同一份内容的 WorkBuddy（Agent Plugins 1.0.0）插件清单。
+
+### 方式三：通用 skills CLI（支持 70+ Agent）
+
+```bash
+# 先看仓库里有哪些 skill
+npx skills add skynet2000/judgment-loop --list
+
+# 三个一次装完（全局装到 Claude Code；Agent 名可用 claude-code / codex / cursor / opencode 等）
+npx skills add skynet2000/judgment-loop --skill '*' -g -a claude-code -y
+
+# 或交互式：自己选 Agent 和 scope，默认装到当前项目
+npx skills add skynet2000/judgment-loop
+```
+
+更新与卸载同样走这个 CLI：`npx skills update`、`npx skills remove principles scorecard verify-idea`。
+
+### 方式四：手动复制 / 直接贴给 Agent
+
+把 `skills/` 下的三个目录原样复制到目标 Agent 的 `skills/` 目录即可（保持 `skills/<name>/SKILL.md`）。
+或把 `SKILL.md` 内容直接发给 Agent，并说：
 「用 5 个问题采访我关于这个仓库的情况，然后写出这份 SKILL.md。」
+
+### 装好了怎么确认
+
+```bash
+npx skills list -g            # 应能看到 principles / scorecard / verify-idea
+ls ~/.workbuddy/skills        # 或直接看目录：三个 skill 目录齐全
+```
+
+然后新开一个对话，输入 `/principles`（Claude Code 插件方式用 `/judgment-loop:principles`）即可触发。
 
 ## 落地第一步：把原则填出来
 
@@ -71,15 +137,21 @@
 ```
 judgment-loop/
 ├── README.md
-├── .agents/skills/
-│   ├── principles/SKILL.md      # 决策标尺
-│   ├── scorecard/SKILL.md       # 成功标准
-│   └── verify-idea/SKILL.md     # 实证检验
+├── install.py                       # 一键安装脚本：三个 skill 一起装到目标 Agent
+├── skills/                          # 唯一内容来源（每个子目录一个 skill）
+│   ├── principles/SKILL.md          # 决策标尺
+│   ├── scorecard/SKILL.md           # 成功标准
+│   └── verify-idea/SKILL.md         # 实证检验
+├── .claude-plugin/                  # Claude Code 插件与市场清单
+│   ├── plugin.json
+│   └── marketplace.json
+├── .codebuddy-plugin/plugin.json    # WorkBuddy / Agent Plugins 1.0.0 插件清单
+├── ai.workbuddy/assets/icon.svg     # WorkBuddy 插件图标
 ├── calibration/
-│   ├── decision-log.md          # 人工裁决记录（原则的证据来源）
-│   └── blind-tests.md           # 历史决策盲测
+│   ├── decision-log.md              # 人工裁决记录（原则的证据来源）
+│   └── blind-tests.md               # 历史决策盲测
 └── examples/
-    └── decision-memo.md         # 决策备忘录模板
+    └── decision-memo.md             # 决策备忘录模板
 ```
 
 ## 一条反直觉提醒
